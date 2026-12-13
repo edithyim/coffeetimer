@@ -71,13 +71,14 @@ thead th{ font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:v
   padding:10px 12px; text-align:left; border-bottom:2px solid var(--line); white-space:nowrap;}
 tbody td{ padding:11px 12px; border-bottom:1px solid var(--line); font-size:clamp(13px,2.6vw,16px);}
 tbody tr:last-child td{ border-bottom:none;}
-tbody tr.current{ background:linear-gradient(90deg, rgba(217,168,107,.32), rgba(217,168,107,.08));}
-tbody tr.current td{ color:var(--coffee-d); font-weight:800;}
-tbody tr.current td:first-child{ box-shadow: inset 4px 0 0 var(--accent);}
-tbody tr.complete{ opacity:.5;}
-tbody tr{ cursor:pointer; transition:background .12s; }
-tbody tr:hover{ background:rgba(217,168,107,.14); }
-tbody tr.current td:first-child::before{ content:"\25B6"; color:var(--accent); margin-right:7px; font-size:.8em; vertical-align:middle; }
+th.step-head{ text-align:center; }
+td.attr{ font-weight:800; color:var(--coffee-d); white-space:nowrap; text-transform:none; letter-spacing:0; }
+[data-idx]{ text-align:center; white-space:nowrap; cursor:pointer; transition:background .12s; }
+[data-idx]:hover{ background:rgba(217,168,107,.14); }
+td.cell-current, th.cell-current{ background:linear-gradient(180deg, rgba(217,168,107,.34), rgba(217,168,107,.08)); color:var(--coffee-d); font-weight:800;}
+th.cell-current{ box-shadow: inset 0 -3px 0 var(--accent); }
+th.cell-current::before{ content:"\25B6 "; color:var(--accent); font-size:.8em; }
+td.cell-complete, th.cell-complete{ opacity:.5; }
 .hint{ text-align:center; color:var(--muted); font-size:13px; font-weight:600; margin:10px 0 2px; }
 .pill{ display:inline-block; padding:3px 10px; border-radius:999px; font-weight:800; font-size:12px;}
 .pill-open{ background:#e2f0e0; color:#3f6e40;}
@@ -305,23 +306,25 @@ function computePlan(){
 }
 
 function renderTable(){
-  const tbody = $('myTablePlan').querySelector('tbody');
-  tbody.innerHTML = '';
-  rows.forEach(function(r, i){
-    const swCls = r.sw === 'Open' ? 'pill-open' : 'pill-closed';
-    const tr = document.createElement('tr');
-    tr.dataset.idx = i;
-    tr.innerHTML =
-      '<td>' + (i + 1) + '</td>' +
-      '<td>' + r.name + '</td>' +
-      '<td>' + fmtTime(r.start) + ' \u2013 ' + fmtTime(r.end) + '</td>' +
-      '<td>' + gLabel(r.add) + '</td>' +
-      '<td>' + gLabel(r.cum) + '</td>' +
-      '<td><span class="pill ' + swCls + '">' + (r.sw || '\u2013') + '</span></td>' +
-      '<td>' + (r.temp ? r.temp + ' \u00b0C' : '\u2013') + '</td>' +
-      '<td>' + (r.scale != null ? gLabel(r.scale) : '\u2013') + '</td>';
-    tbody.appendChild(tr);
-  });
+  const table = $('myTablePlan');
+  const headRow = table.querySelector('thead tr');
+  const tbody = table.querySelector('tbody');
+  headRow.innerHTML = '<th>Step</th>' +
+    rows.map(function(r, i){ return '<th class="step-head" data-idx="' + i + '">' + (i + 1) + '</th>'; }).join('');
+  const grid = [
+    ['Name',      function(r){ return r.name; }],
+    ['Time',      function(r){ return fmtTime(r.start) + ' \u2013 ' + fmtTime(r.end); }],
+    ['Add Water', function(r){ return gLabel(r.add); }],
+    ['Total',     function(r){ return gLabel(r.cum); }],
+    ['Switch',    function(r){ var cls = r.sw === 'Open' ? 'pill-open' : 'pill-closed'; return '<span class="pill ' + cls + '">' + (r.sw || '\u2013') + '</span>'; }],
+    ['Temp',      function(r){ return r.temp ? r.temp + ' \u00b0C' : '\u2013'; }],
+    ['Scale',     function(r){ return r.scale != null ? gLabel(r.scale) : '\u2013'; }]
+  ];
+  tbody.innerHTML = grid.map(function(g){
+    return '<tr><td class="attr">' + g[0] + '</td>' +
+      rows.map(function(r, i){ return '<td data-idx="' + i + '">' + g[1](r) + '</td>'; }).join('') +
+      '</tr>';
+  }).join('');
 }
 
 function renderNotes(weight){
@@ -342,10 +345,10 @@ function renderNotes(weight){
 }
 
 function highlight(idx, done){
-  const trs = $('myTablePlan').querySelectorAll('tbody tr');
-  trs.forEach(function(tr, i){
-    tr.classList.toggle('current', !done && i === idx);
-    tr.classList.toggle('complete', done || i < idx);
+  $('myTablePlan').querySelectorAll('[data-idx]').forEach(function(cell){
+    const i = Number(cell.dataset.idx);
+    cell.classList.toggle('cell-current', !done && i === idx);
+    cell.classList.toggle('cell-complete', done || i < idx);
   });
 }
 
@@ -493,10 +496,10 @@ $('previewBtt').addEventListener('click', function(){ beep(); });
 $('myForm').addEventListener('change', onSettingChange);
 $('weightFinal').addEventListener('input', onSettingChange);
 
-$('myTablePlan').querySelector('tbody').addEventListener('click', function(e){
-  const tr = e.target.closest('tr');
-  if (!tr || tr.dataset.idx === undefined) return;
-  playFromSession(Number(tr.dataset.idx));
+$('myTablePlan').addEventListener('click', function(e){
+  const cell = e.target.closest('[data-idx]');
+  if (!cell) return;
+  playFromSession(Number(cell.dataset.idx));
 });
 
 document.querySelectorAll('.tab').forEach(function(btn){
