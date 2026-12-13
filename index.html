@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coffee Brew Timer — Methods</title>
+<style>
+:root{
+  --bg1:#f7efe4; --bg2:#e9d7c1;
+  --card:#fffdf9;
+  --coffee:#6f4e37; --coffee-d:#4c3324; --accent:#b07a4d; --accent-2:#d9a86b;
+  --text:#3a2a1e; --muted:#8a7565; --line:#e7d9c8;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;}
+body{
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #fff8ee 0%, transparent 60%),
+    linear-gradient(160deg, var(--bg1), var(--bg2));
+  min-height:100vh;
+  padding:32px 16px 64px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:940px; margin:0 auto; display:flex; flex-direction:column; gap:28px;}
+.hero{text-align:center; padding-top:8px;}
+.hero h1{margin:0; font-size:clamp(28px,6vw,48px); letter-spacing:-.6px; color:var(--coffee-d);}
+.hero .sub{margin:10px 0 0; color:var(--muted); font-weight:600; letter-spacing:.3px; font-size:clamp(14px,2.6vw,17px);}
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px;}
+.card{
+  position:relative; display:flex; flex-direction:column; gap:10px;
+  text-decoration:none; color:inherit;
+  background:var(--card); border:1px solid var(--line); border-radius:22px;
+  box-shadow:0 10px 30px rgba(90,60,35,.10), 0 2px 6px rgba(90,60,35,.06);
+  padding:26px 24px 22px; overflow:hidden;
+  transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.card::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:6px;
+  background:linear-gradient(180deg,var(--accent-2),var(--accent),var(--coffee)); }
+.card:hover{ transform:translateY(-4px); box-shadow:0 18px 40px rgba(90,60,35,.16), 0 4px 10px rgba(90,60,35,.08); border-color:var(--accent-2); }
+.tag{ align-self:flex-start; font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:.7px;
+  color:var(--coffee-d); background:#f2e8da; padding:5px 12px; border-radius:999px; }
+.name{ margin:2px 0 0; font-size:clamp(20px,4vw,26px); color:var(--coffee-d); letter-spacing:-.3px; }
+.desc{ margin:0; color:var(--muted); font-size:14.5px; line-height:1.55; flex:1; }
+.go{ margin-top:6px; font-weight:800; color:var(--accent); font-size:15px; }
+.foot{ text-align:center; color:var(--muted); font-size:13px; margin-top:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>Coffee Brew Timer</h1>
+    <p class="sub">Pick a brewing method</p>
+  </header>
+
+  <div class="grid">
+    <a class="card" href="brew_4_6.html">
+      <span class="tag">Pour-over</span>
+      <h2 class="name">4:6 Method</h2>
+      <p class="desc">Adjustable flavor (40%) and body (60%) sessions, 2–5 body pours, custom intervals, temperature &amp; grinder tabs.</p>
+      <span class="go">Open &rarr;</span>
+    </a>
+
+    <a class="card" href="brew_checkpoint.html">
+      <span class="tag">Checkpoint</span>
+      <h2 class="name">Checkpoint Pour</h2>
+      <p class="desc">Fixed three-stage pour windows with water at 3&times; / 6&times; / 6&times; the coffee weight. Bell at each checkpoint.</p>
+      <span class="go">Open &rarr;</span>
+    </a>
+
+    <a class="card" href="brew_devil_recipe.html">
+      <span class="tag">Switch</span>
+      <h2 class="name">Tetsu Kasuya's Devil Recipe</h2>
+      <p class="desc">Switch-method immersion &amp; release schedule with per-step switch, temperature, scale, and grinder settings.</p>
+      <span class="go">Open &rarr;</span>
+    </a>
+
+    <a class="card" href="brew_new_hybrid.html">
+      <span class="tag">Switch &middot; Hybrid</span>
+      <h2 class="name">Tetsu Kasuya's New Hybrid Method</h2>
+      <p class="desc">A hybrid schedule built on the Devil Recipe — switch-method checkpoints with per-step switch, temperature, scale, and grinder settings.</p>
+      <span class="go">Open &rarr;</span>
+    </a>
+  </div>
+
+  <p class="foot">Tap any method to open its timer.</p>
+</div>
+</body>
+</html>

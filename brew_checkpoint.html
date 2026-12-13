@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coffee Timer — Checkpoint Pour</title>
+<style>
+:root{
+  --bg1:#f7efe4; --bg2:#e9d7c1;
+  --card:#fffdf9;
+  --coffee:#6f4e37; --coffee-d:#4c3324; --accent:#b07a4d; --accent-2:#d9a86b;
+  --text:#3a2a1e; --muted:#8a7565; --line:#e7d9c8; --ok:#4f8a50;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;}
+body{
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #fff8ee 0%, transparent 60%),
+    linear-gradient(160deg, var(--bg1), var(--bg2));
+  min-height:100vh;
+  padding:24px 16px 64px;
+  -webkit-font-smoothing:antialiased;
+}
+.app{max-width:920px; margin:0 auto; display:flex; flex-direction:column; gap:20px;}
+.hero{text-align:center; padding:8px 0 2px;}
+.hero h1{margin:0; font-size:clamp(26px,5vw,42px); letter-spacing:-.5px; color:var(--coffee-d);}
+.hero .sub{margin:8px 0 0; color:var(--muted); font-weight:600; letter-spacing:.3px;}
+.timer-card,.plan-card,.settings-card,.remarks{
+  background:var(--card); border:1px solid var(--line); border-radius:22px;
+  box-shadow:0 10px 30px rgba(90,60,35,.10), 0 2px 6px rgba(90,60,35,.06);
+  padding:24px;
+}
+.timer-card{ text-align:center; background:linear-gradient(180deg,#fffdf9,#fbf4ea); }
+.clock{
+  font-size:clamp(56px,18vw,124px); font-weight:800; font-variant-numeric:tabular-nums;
+  letter-spacing:2px; line-height:1; color:var(--coffee);
+  text-shadow:0 2px 0 #fff, 0 10px 24px rgba(111,78,55,.18); margin:6px 0 14px;
+}
+.progress{ height:12px; border-radius:999px; background:#efe3d4; overflow:hidden; margin:0 auto 16px; max-width:640px;}
+.progress-fill{ height:100%; width:0%; border-radius:999px;
+  background:linear-gradient(90deg,var(--accent-2),var(--accent),var(--coffee));
+  transition:width .2s linear;}
+.next{ font-size:clamp(15px,3.4vw,20px); font-weight:700; color:var(--coffee-d);
+  min-height:1.7em; margin:0 0 18px;}
+.next.done{ color:var(--ok); }
+.controls{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap;}
+.btn{
+  border:none; cursor:pointer; font:inherit; font-weight:800; padding:14px 30px;
+  border-radius:999px; color:#fff; background:var(--coffee); letter-spacing:.3px;
+  box-shadow:0 6px 16px rgba(111,78,55,.28);
+  transition:transform .12s ease, box-shadow .12s ease, opacity .12s;
+}
+.btn:hover:not(:disabled){ transform:translateY(-2px); box-shadow:0 10px 22px rgba(111,78,55,.32);}
+.btn:active:not(:disabled){ transform:translateY(0);}
+.btn:disabled{ opacity:.45; cursor:not-allowed; box-shadow:none;}
+.btn-start{ background:linear-gradient(135deg,#6f9e6f,#4f8a50);}
+.btn-pause{ background:linear-gradient(135deg,#d9a24a,#c08423);}
+.btn-reset{ background:linear-gradient(135deg,#9c8778,#7d6a5c);}
+.btn-sm{ padding:10px 20px; font-size:14px; box-shadow:0 4px 12px rgba(111,78,55,.22);}
+.btn-preview{ background:linear-gradient(135deg,var(--accent-2),var(--accent)); align-self:flex-start;}
+.plan-card{ padding:12px; }
+table{ width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums;}
+thead th{ font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);
+  padding:10px 12px; text-align:left; border-bottom:2px solid var(--line);}
+tbody td{ padding:12px; border-bottom:1px solid var(--line); font-size:clamp(14px,2.8vw,18px);}
+tbody tr:last-child td{ border-bottom:none;}
+tbody tr.current{ background:linear-gradient(90deg, rgba(217,168,107,.32), rgba(217,168,107,.08));}
+tbody tr.current td{ color:var(--coffee-d); font-weight:800;}
+tbody tr.current td:first-child{ box-shadow: inset 4px 0 0 var(--accent);}
+tbody tr.complete{ opacity:.5;}
+tbody tr{ cursor:pointer; transition:background .12s; }
+tbody tr:hover{ background:rgba(217,168,107,.14); }
+tbody tr.current td:first-child::before{ content:"\25B6"; color:var(--accent); margin-right:7px; font-size:.8em; vertical-align:middle; }
+.hint{ text-align:center; color:var(--muted); font-size:13px; font-weight:600; margin:10px 0 2px; }
+.grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:18px 22px;}
+.field{ display:flex; flex-direction:column; gap:9px;}
+.field-label{ font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);}
+.opts{ display:flex; flex-wrap:wrap; gap:8px;}
+.opt{ cursor:pointer; position:relative;}
+.opt input{ position:absolute; opacity:0; pointer-events:none;}
+.opt span{ display:inline-block; padding:9px 15px; border-radius:999px; background:#f2e8da;
+  color:var(--coffee-d); font-weight:700; border:2px solid transparent; transition:.15s;}
+.opt:hover span{ background:#ead9c4;}
+.opt input:checked + span{ background:var(--coffee); color:#fff; border-color:var(--coffee-d);
+  box-shadow:0 4px 12px rgba(111,78,55,.25);}
+.opt input:focus-visible + span{ outline:2px solid var(--accent); outline-offset:2px;}
+.num-label{ display:flex; align-items:center; gap:10px; color:var(--muted); font-size:14px; font-weight:600; flex-wrap:wrap;}
+input[type=number]{
+  font:inherit; font-weight:800; color:var(--coffee-d); width:96px; padding:10px 12px;
+  border-radius:12px; border:2px solid var(--line); background:#fffdf9; font-variant-numeric:tabular-nums;
+}
+input[type=number]:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(217,168,107,.25);}
+.remarks{ color:var(--muted); font-size:14px; line-height:1.6;}
+.remarks strong{ color:var(--coffee-d); font-size:15px;}
+.remarks ul{ margin:8px 0 0; padding-left:20px;}
+.remarks b{ color:var(--coffee-d);}
+.tabs{ display:flex; gap:8px; justify-content:center; }
+.tab{ border:1px solid var(--line); background:#f2e8da; color:var(--coffee-d); font:inherit;
+  font-weight:800; padding:10px 22px; border-radius:999px; cursor:pointer; transition:.15s; }
+.tab:hover{ background:#ead9c4; }
+.tab.active{ background:var(--coffee); color:#fff; border-color:var(--coffee-d);
+  box-shadow:0 4px 12px rgba(111,78,55,.25); }
+.panel{ display:flex; flex-direction:column; gap:20px; }
+.panel[hidden]{ display:none; }
+.info-card{ background:var(--card); border:1px solid var(--line); border-radius:22px;
+  box-shadow:0 10px 30px rgba(90,60,35,.10), 0 2px 6px rgba(90,60,35,.06); padding:24px; overflow-x:auto; }
+.info-title{ margin:0 0 16px; font-size:clamp(20px,4vw,28px); color:var(--coffee-d); }
+.roast-item{ display:flex; flex-direction:column; gap:6px; padding:14px 18px; border-radius:14px;
+  background:#f8f1e7; border:1px solid var(--line); margin-bottom:10px; }
+.roast-item:last-child{ margin-bottom:0; }
+.roast-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.roast-name{ font-weight:800; color:var(--coffee-d); }
+.roast-val{ font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums; }
+.roast-sub{ color:var(--muted); font-size:13px; font-weight:600; line-height:1.45; }
+.grinder-table{ min-width:520px; }
+.notes{ margin:0; padding-left:20px; display:flex; flex-direction:column; gap:12px; line-height:1.55; color:var(--text); }
+.notes b{ color:var(--coffee-d); }
+.guide-intro{ margin:0 0 14px; color:var(--text); line-height:1.55; }
+.guide-intro b{ color:var(--coffee-d); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <h1>Coffee Timer</h1>
+    <p class="sub">Checkpoint pour · 3 stages</p>
+  </header>
+
+  <section class="timer-card">
+    <div class="clock" id="showClock">00:00</div>
+    <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="next" id="nextBanner">Press Play to start</div>
+    <div class="controls">
+      <button id="playBtt" class="btn btn-start">Play</button>
+      <button id="pauseBtt" class="btn btn-pause" disabled>Pause</button>
+      <button id="resetBtt" class="btn btn-reset">Reset</button>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button type="button" class="tab active" data-tab="recipe">Recipe</button>
+    <button type="button" class="tab" data-tab="temperature">Temperature</button>
+    <button type="button" class="tab" data-tab="grinder">Grinder</button>
+  </nav>
+
+  <div class="panel" id="panel-recipe">
+  <section class="plan-card">
+    <table id="myTablePlan">
+      <thead>
+        <tr><th>#</th><th>Window</th><th>Add Water</th><th>Total Water</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="hint">Tap a session to jump there &amp; play</p>
+  </section>
+
+  <section class="settings-card">
+    <form id="myForm">
+      <div class="grid">
+        <div class="field">
+          <div class="field-label">Coffee Bean Weight</div>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="weight" value="10"><span>10 g</span></label>
+            <label class="opt"><input type="radio" name="weight" value="15" checked><span>15 g</span></label>
+            <label class="opt"><input type="radio" name="weight" value="20"><span>20 g</span></label>
+          </div>
+          <label class="num-label">Custom
+            <input type="number" id="weightFinal" value="15" min="5" max="40" step="1">
+            <span>g (5–40)</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Timer Bell</div>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="sdId" value="1"><span>Bell 1</span></label>
+            <label class="opt"><input type="radio" name="sdId" value="2"><span>Bell 2</span></label>
+            <label class="opt"><input type="radio" name="sdId" value="3"><span>Bell 3</span></label>
+            <label class="opt"><input type="radio" name="sdId" value="4" checked><span>Bell 4</span></label>
+          </div>
+          <button type="button" id="previewBtt" class="btn btn-preview btn-sm">Preview bell</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <section class="remarks">
+    <strong>Checkpoints</strong>
+    <ul>
+      <li><b>0:00 – 0:40</b> &nbsp;Blooming — add <b>3&times;</b> the coffee weight.</li>
+      <li><b>0:40 – 1:15</b> &nbsp;Second pour — add <b>6&times;</b> the coffee weight.</li>
+      <li><b>1:15 – 2:10</b> &nbsp;Third pour — add <b>6&times;</b> the coffee weight.</li>
+      <li>The bell rings at each checkpoint time.</li>
+    </ul>
+  </section>
+  </div>
+
+  <div class="panel" id="panel-temperature" hidden>
+    <section class="info-card">
+      <h2 class="info-title">Water Temperature by Roast</h2>
+      <div class="roast-item">
+        <div class="roast-head"><div class="roast-name">Light Roasts (Washed or Natural)</div><div class="roast-val">94&ndash;96 &deg;C</div></div>
+        <div class="roast-sub">To pull sweetness and floral clarity out of denser beans.</div>
+      </div>
+      <div class="roast-item">
+        <div class="roast-head"><div class="roast-name">Medium Roasts</div><div class="roast-val">91&ndash;93 &deg;C</div></div>
+        <div class="roast-sub">For a balanced, clean cup.</div>
+      </div>
+      <div class="roast-item">
+        <div class="roast-head"><div class="roast-name">Medium-Dark to Dark Roasts</div><div class="roast-val">86&ndash;89 &deg;C</div></div>
+        <div class="roast-sub">So the continuous agitation won&rsquo;t pull out roast bitterness.</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="panel" id="panel-grinder" hidden>
+    <section class="info-card">
+      <h2 class="info-title">Grinder Settings by Roast</h2>
+      <table class="grinder-table">
+        <thead>
+          <tr><th>Roast</th><th>Comandante C40 MK4</th><th>1Zpresso K-Pro</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Light Roasts (Washed or Natural)</td>
+            <td>21&ndash;22 clicks</td>
+            <td>5.5&ndash;5.8 (55&ndash;58 clicks)</td>
+          </tr>
+          <tr>
+            <td>Medium Roasts</td>
+            <td>23&ndash;24 clicks</td>
+            <td>6.0&ndash;6.3 (60&ndash;63 clicks)</td>
+          </tr>
+          <tr>
+            <td>Medium-Dark to Dark Roasts</td>
+            <td>25&ndash;26 clicks</td>
+            <td>6.5&ndash;6.8 (65&ndash;68 clicks)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="info-card">
+      <h2 class="info-title">Dial-in Guide</h2>
+      <p class="guide-intro">For a standard 15 g coffee to 225&ndash;240 g water brew, bloom with 30&ndash;40 g of water for 30 seconds, then pour the rest in slow, steady center-outward circles. Aim for a total brew time of <b>2:00 to 2:30</b>.</p>
+      <ul class="notes">
+        <li><b>Drains under 1:50 or tastes sharp/sour:</b> go <b>1&ndash;2 clicks finer</b> on the C40 (<b>2&ndash;3 clicks</b> on the K-Pro), or raise water temp by <b>2&deg;C</b>.</li>
+        <li><b>Drains past 2:45 or tastes bitter/astringent:</b> go <b>1&ndash;2 clicks coarser</b> on the C40 (<b>2&ndash;3 clicks</b> on the K-Pro), or lower water temp by <b>2&deg;C</b>.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<audio id="audio" preload="auto"></audio>
+<script>
+const $ = id => document.getElementById(id);
+const audio = $('audio');
+
+const CHECKPOINTS = [
+  { name: 'Blooming',    start: 0,  end: 40,  mult: 3 },
+  { name: 'Second Pour', start: 40, end: 75,  mult: 6 },
+  { name: 'Third Pour',  start: 75, end: 130, mult: 6 }
+];
+
+let rows = [];
+let totalTime = 0;
+
+let running = false;
+let elapsedBase = 0;
+let startTs = 0;
+let handle = null;
+let lastIdx = 0;
+let doneAnnounced = false;
+
+function fmtTime(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return m + ':' + s;
+}
+
+function gLabel(v){
+  const r = Math.round(v * 10) / 10;
+  return (Number.isInteger(r) ? r.toFixed(0) : r.toFixed(1)) + ' g';
+}
+
+function getChecked(name){
+  const el = document.querySelector('input[name="' + name + '"]:checked');
+  return el ? el.value : null;
+}
+
+function getWeight(){
+  const w = parseFloat($('weightFinal').value) || 15;
+  return Math.min(40, Math.max(5, w));
+}
+
+function computePlan(){
+  const weight = getWeight();
+  const sd = Math.min(4, Math.max(1, Number(getChecked('sdId') || 4)));
+  audio.src = 'sound' + sd + '.wav';
+
+  let cum = 0;
+  rows = CHECKPOINTS.map(function(cp){
+    const add = cp.mult * weight;
+    cum += add;
+    return { name: cp.name, start: cp.start, end: cp.end, add: add, cum: cum };
+  });
+  totalTime = rows[rows.length - 1].end;
+
+  renderTable();
+  resetTimer();
+}
+
+function renderTable(){
+  const tbody = $('myTablePlan').querySelector('tbody');
+  tbody.innerHTML = '';
+  rows.forEach(function(r, i){
+    const tr = document.createElement('tr');
+    tr.dataset.idx = i;
+    tr.innerHTML =
+      '<td>' + (i + 1) + '</td>' +
+      '<td>' + fmtTime(r.start) + ' \u2013 ' + fmtTime(r.end) + '</td>' +
+      '<td>' + gLabel(r.add) + '</td>' +
+      '<td>' + gLabel(r.cum) + '</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+function highlight(idx, done){
+  const trs = $('myTablePlan').querySelectorAll('tbody tr');
+  trs.forEach(function(tr, i){
+    tr.classList.toggle('current', !done && i === idx);
+    tr.classList.toggle('complete', done || i < idx);
+  });
+}
+
+function renderBanner(idx, done){
+  const el = $('nextBanner');
+  if (done || idx >= rows.length){
+    el.textContent = 'Brew complete';
+    el.className = 'next done';
+    return;
+  }
+  const r = rows[idx];
+  el.textContent = r.name + ' \u00b7 add ' + gLabel(r.add) +
+    ' \u2192 ' + gLabel(r.cum) + ' by ' + fmtTime(r.end);
+  el.className = 'next';
+}
+
+function renderClock(t){ $('showClock').textContent = fmtTime(t); }
+
+function renderProgress(t){
+  const pct = totalTime > 0 ? Math.min(100, t / totalTime * 100) : 0;
+  $('progressFill').style.width = pct + '%';
+}
+
+function getElapsed(){
+  return running ? elapsedBase + (Date.now() - startTs) / 1000 : elapsedBase;
+}
+
+function currentIndexFor(t){
+  let idx = 0;
+  for (let i = 0; i < rows.length; i++){
+    if (t >= rows[i].end - 1e-6) idx = i + 1;
+    else break;
+  }
+  return idx;
+}
+
+function beep(){
+  try { audio.pause(); audio.currentTime = 0; audio.play().catch(function(){}); } catch (e) {}
+}
+
+function setButtons(){
+  $('playBtt').disabled = running;
+  $('pauseBtt').disabled = !running;
+}
+
+function stopInterval(){
+  if (handle){ clearInterval(handle); handle = null; }
+}
+
+function update(){
+  const t = getElapsed();
+  if (totalTime > 0 && t >= totalTime - 1e-6){
+    elapsedBase = totalTime;
+    running = false;
+    stopInterval();
+    lastIdx = rows.length;
+    renderClock(totalTime);
+    renderProgress(totalTime);
+    renderBanner(rows.length, true);
+    highlight(rows.length, true);
+    setButtons();
+    if (!doneAnnounced){ doneAnnounced = true; beep(); }
+    return;
+  }
+  const idx = currentIndexFor(t);
+  if (idx !== lastIdx){
+    lastIdx = idx;
+    if (!doneAnnounced) beep();
+  }
+  renderClock(t);
+  renderProgress(t);
+  renderBanner(idx, false);
+  highlight(idx, false);
+}
+
+function startTimer(){
+  if (running) return;
+  if (elapsedBase >= totalTime - 1e-6) elapsedBase = 0;
+  doneAnnounced = false;
+  running = true;
+  startTs = Date.now();
+  lastIdx = currentIndexFor(elapsedBase);
+  if (!handle) handle = setInterval(update, 200);
+  setButtons();
+}
+
+function pauseTimer(){
+  if (!running) return;
+  elapsedBase = getElapsed();
+  running = false;
+  stopInterval();
+  setButtons();
+}
+
+function playFromSession(i){
+  if (!rows[i]) return;
+  stopInterval();
+  running = false;
+  elapsedBase = rows[i].start;
+  doneAnnounced = false;
+  lastIdx = currentIndexFor(elapsedBase);
+  running = true;
+  startTs = Date.now();
+  if (!handle) handle = setInterval(update, 200);
+  setButtons();
+  update();
+}
+
+function resetTimer(){
+  running = false;
+  stopInterval();
+  elapsedBase = 0;
+  lastIdx = 0;
+  doneAnnounced = false;
+  try { audio.pause(); audio.currentTime = 0; } catch (e) {}
+  renderClock(0);
+  renderProgress(0);
+  renderBanner(0, false);
+  highlight(0, false);
+  setButtons();
+}
+
+function onSettingChange(e){
+  if (e && e.target === $('weightFinal')){
+    const v = e.target.value;
+    document.querySelectorAll('input[name="weight"]').forEach(function(r){
+      r.checked = (r.value === v);
+    });
+  }
+  if (e && e.target && e.target.name === 'weight' && e.target.type === 'radio'){
+    $('weightFinal').value = e.target.value;
+  }
+  computePlan();
+  if (e && e.target && e.target.name === 'sdId') beep();
+}
+
+$('playBtt').addEventListener('click', startTimer);
+$('pauseBtt').addEventListener('click', pauseTimer);
+$('resetBtt').addEventListener('click', resetTimer);
+$('previewBtt').addEventListener('click', function(){ beep(); });
+
+$('myForm').addEventListener('change', onSettingChange);
+$('weightFinal').addEventListener('input', onSettingChange);
+
+$('myTablePlan').querySelector('tbody').addEventListener('click', function(e){
+  const tr = e.target.closest('tr');
+  if (!tr || tr.dataset.idx === undefined) return;
+  playFromSession(Number(tr.dataset.idx));
+});
+
+document.querySelectorAll('.tab').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('active', b === btn); });
+    document.getElementById('panel-recipe').hidden = (btn.dataset.tab !== 'recipe');
+    document.getElementById('panel-temperature').hidden = (btn.dataset.tab !== 'temperature');
+    document.getElementById('panel-grinder').hidden = (btn.dataset.tab !== 'grinder');
+  });
+});
+
+computePlan();
+</script>
+</body>
+</html>
