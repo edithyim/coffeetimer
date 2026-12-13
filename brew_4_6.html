@@ -60,19 +60,20 @@ body{
 .btn-reset{ background:linear-gradient(135deg,#9c8778,#7d6a5c);}
 .btn-sm{ padding:10px 20px; font-size:14px; box-shadow:0 4px 12px rgba(111,78,55,.22);}
 .btn-preview{ background:linear-gradient(135deg,var(--accent-2),var(--accent)); align-self:flex-start;}
-.plan-card{ padding:12px; }
+.plan-card{ padding:12px; overflow-x:auto; }
 table{ width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums;}
 thead th{ font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);
   padding:10px 12px; text-align:left; border-bottom:2px solid var(--line);}
 tbody td{ padding:12px; border-bottom:1px solid var(--line); font-size:clamp(15px,3vw,18px);}
 tbody tr:last-child td{ border-bottom:none;}
-tbody tr.current{ background:linear-gradient(90deg, rgba(217,168,107,.32), rgba(217,168,107,.08));}
-tbody tr.current td{ color:var(--coffee-d); font-weight:800;}
-tbody tr.current td:first-child{ box-shadow: inset 4px 0 0 var(--accent);}
-tbody tr.complete{ opacity:.5;}
-tbody tr{ cursor:pointer; transition:background .12s; }
-tbody tr:hover{ background:rgba(217,168,107,.14); }
-tbody tr.current td:first-child::before{ content:"\25B6"; color:var(--accent); margin-right:7px; font-size:.8em; vertical-align:middle; }
+th.step-head{ text-align:center; }
+td.attr{ font-weight:800; color:var(--coffee-d); white-space:nowrap; text-transform:none; letter-spacing:0; }
+[data-idx]{ text-align:center; white-space:nowrap; cursor:pointer; transition:background .12s; }
+[data-idx]:hover{ background:rgba(217,168,107,.14); }
+td.cell-current, th.cell-current{ background:linear-gradient(180deg, rgba(217,168,107,.34), rgba(217,168,107,.08)); color:var(--coffee-d); font-weight:800;}
+th.cell-current{ box-shadow: inset 0 -3px 0 var(--accent); }
+th.cell-current::before{ content:"\25B6 "; color:var(--accent); font-size:.8em; }
+td.cell-complete, th.cell-complete{ opacity:.5; }
 .hint{ text-align:center; color:var(--muted); font-size:13px; font-weight:600; margin:10px 0 2px; }
 .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:18px 22px;}
 .field{ display:flex; flex-direction:column; gap:9px;}
@@ -393,25 +394,28 @@ function computePlan(){
 }
 
 function renderTable(){
-  const tbody = $('myTablePlan').querySelector('tbody');
-  tbody.innerHTML = '';
-  sections.forEach((sec, i) => {
-    const tr = document.createElement('tr');
-    tr.dataset.idx = i;
-    tr.innerHTML =
-      '<td>' + (i + 1) + '</td>' +
-      '<td>' + fmtTime(sec.due) + '</td>' +
-      '<td>' + gLabel(sec.amount) + '</td>' +
-      '<td>' + gLabel(sec.cumAmt) + '</td>';
-    tbody.appendChild(tr);
-  });
+  const table = $('myTablePlan');
+  const headRow = table.querySelector('thead tr');
+  const tbody = table.querySelector('tbody');
+  headRow.innerHTML = '<th>Step</th>' +
+    sections.map(function(s, i){ return '<th class="step-head" data-idx="' + i + '">' + (i + 1) + '</th>'; }).join('');
+  const grid = [
+    ['Target',      function(s){ return fmtTime(s.due); }],
+    ['This Pour',   function(s){ return gLabel(s.amount); }],
+    ['Total Water', function(s){ return gLabel(s.cumAmt); }]
+  ];
+  tbody.innerHTML = grid.map(function(g){
+    return '<tr><td class="attr">' + g[0] + '</td>' +
+      sections.map(function(s, i){ return '<td data-idx="' + i + '">' + g[1](s) + '</td>'; }).join('') +
+      '</tr>';
+  }).join('');
 }
 
 function highlight(idx, done){
-  const rows = $('myTablePlan').querySelectorAll('tbody tr');
-  rows.forEach((tr, i) => {
-    tr.classList.toggle('current', !done && i === idx);
-    tr.classList.toggle('complete', done || i < idx);
+  $('myTablePlan').querySelectorAll('[data-idx]').forEach(function(cell){
+    const i = Number(cell.dataset.idx);
+    cell.classList.toggle('cell-current', !done && i === idx);
+    cell.classList.toggle('cell-complete', done || i < idx);
   });
 }
 
@@ -561,10 +565,10 @@ $('myForm').addEventListener('change', onSettingChange);
   $(id).addEventListener('input', onSettingChange);
 });
 
-$('myTablePlan').querySelector('tbody').addEventListener('click', function(e){
-  const tr = e.target.closest('tr');
-  if (!tr || tr.dataset.idx === undefined) return;
-  playFromSession(Number(tr.dataset.idx));
+$('myTablePlan').addEventListener('click', function(e){
+  const cell = e.target.closest('[data-idx]');
+  if (!cell) return;
+  playFromSession(Number(cell.dataset.idx));
 });
 
 document.querySelectorAll('.tab').forEach(function(btn){
