@@ -403,13 +403,13 @@ function renderTable(){
   headRow.innerHTML = '<th>Step</th>' +
     sections.map(function(s, i){ return '<th class="step-head" data-idx="' + i + '">' + (i + 1) + '</th>'; }).join('');
   const grid = [
-    ['Target',      function(s){ return fmtTime(s.due); }],
+    ['Duration',    function(s, i){ const prev = i === 0 ? 0 : sections[i - 1].due; return fmtTime(s.due - prev); }],
     ['This Pour',   function(s){ return gLabel(s.amount); }],
     ['Total Water', function(s){ return gLabel(s.cumAmt); }]
   ];
   tbody.innerHTML = grid.map(function(g){
     return '<tr><td class="attr">' + g[0] + '</td>' +
-      sections.map(function(s, i){ return '<td data-idx="' + i + '">' + g[1](s) + '</td>'; }).join('') +
+      sections.map(function(s, i){ return '<td data-idx="' + i + '">' + g[1](s, i) + '</td>'; }).join('') +
       '</tr>';
   }).join('');
 }
@@ -437,7 +437,15 @@ function renderBanner(idx, done){
   el.className = 'next';
 }
 
-function renderClock(t){ $('showClock').textContent = fmtTime(t); }
+function getRemaining(t){
+  if (!sections.length) return 0;
+  if (t >= totalTime - 1e-6) return 0;
+  const idx = currentIndexFor(t);
+  if (idx >= sections.length) return 0;
+  return Math.max(0, sections[idx].due - t);
+}
+
+function renderClock(t){ $('showClock').textContent = fmtTime(getRemaining(t)); }
 
 function renderProgress(t){
   const pct = totalTime > 0 ? Math.min(100, t / totalTime * 100) : 0;

@@ -298,7 +298,7 @@ function renderTable(){
     rows.map(function(r, i){ return '<th class="step-head" data-idx="' + i + '">' + (i + 1) + '</th>'; }).join('');
   const grid = [
     ['Name',      function(r){ return r.name; }],
-    ['Time',      function(r){ return fmtTime(r.start) + ' \u2013 ' + fmtTime(r.end); }],
+    ['Duration',  function(r){ return fmtTime(r.end - r.start); }],
     ['Add Water', function(r){ return gLabel(r.add); }],
     ['Total',     function(r){ return gLabel(r.cum); }],
     ['Switch',    function(r){ var cls = r.sw === 'Open' ? 'pill-open' : 'pill-closed'; return '<span class="pill ' + cls + '">' + (r.sw || '\u2013') + '</span>'; }],
@@ -353,7 +353,15 @@ function renderBanner(idx, done){
   el.className = 'next';
 }
 
-function renderClock(t){ $('showClock').textContent = fmtTime(t); }
+function getRemaining(t){
+  if (!rows.length) return 0;
+  if (t >= totalTime - 1e-6) return 0;
+  const idx = currentIndexFor(t);
+  if (idx >= rows.length) return 0;
+  return Math.max(0, rows[idx].end - t);
+}
+
+function renderClock(t){ $('showClock').textContent = fmtTime(getRemaining(t)); }
 
 function renderProgress(t){
   const pct = totalTime > 0 ? Math.min(100, t / totalTime * 100) : 0;
