@@ -184,9 +184,9 @@ input[type=number]:focus{ outline:none; border-color:var(--accent); box-shadow:0
           <div class="field-label">Timer Bell</div>
           <div class="opts">
             <label class="opt"><input type="radio" name="sdId" value="1"><span>Bell 1</span></label>
-            <label class="opt"><input type="radio" name="sdId" value="2"><span>Bell 2</span></label>
+            <label class="opt"><input type="radio" name="sdId" value="2" checked><span>Bell 2</span></label>
             <label class="opt"><input type="radio" name="sdId" value="3"><span>Bell 3</span></label>
-            <label class="opt"><input type="radio" name="sdId" value="4" checked><span>Bell 4</span></label>
+            <label class="opt"><input type="radio" name="sdId" value="4"><span>Bell 4</span></label>
           </div>
           <button type="button" id="previewBtt" class="btn btn-preview btn-sm">Preview bell</button>
         </div>
@@ -266,7 +266,7 @@ function getWeight(){
 
 function computePlan(){
   const weight = getWeight();
-  const sd = Math.min(4, Math.max(1, Number(getChecked('sdId') || 4)));
+  const sd = Math.min(4, Math.max(1, Number(getChecked('sdId') || 2)));
   audio.src = 'sound' + sd + '.wav';
 
   let cumAdd = 0;
@@ -405,6 +405,7 @@ function update(){
   if (idx !== lastIdx){
     lastIdx = idx;
     if (!doneAnnounced) beep();
+    scrollToSession(idx);
   }
   renderClock(t);
   renderProgress(t);
@@ -419,6 +420,7 @@ function startTimer(){
   running = true;
   startTs = Date.now();
   lastIdx = currentIndexFor(elapsedBase);
+  if (elapsedBase < 0.05) beep();
   if (!handle) handle = setInterval(update, 200);
   setButtons();
 }
@@ -442,6 +444,7 @@ function playFromSession(i){
   startTs = Date.now();
   if (!handle) handle = setInterval(update, 200);
   setButtons();
+  beep();
   update();
 }
 
@@ -456,6 +459,7 @@ function resetTimer(){
   renderProgress(0);
   renderBanner(0, false);
   highlight(0, false);
+  scrollToSession(0);
   setButtons();
 }
 
@@ -481,21 +485,30 @@ $('previewBtt').addEventListener('click', function(){ beep(); });
 $('myForm').addEventListener('change', onSettingChange);
 $('weightFinal').addEventListener('input', onSettingChange);
 
+function scrollToSession(idx){
+  const table = $('myTablePlan');
+  const card = table.closest('.plan-card');
+  const target = table.querySelector('thead [data-idx="' + Math.max(0, idx - 1) + '"]');
+  const current = table.querySelector('thead [data-idx="' + idx + '"]');
+  if (card && target){
+    const cs = getComputedStyle(card);
+    const borderL = parseFloat(cs.borderLeftWidth);
+    const labelW = table.querySelector('thead th').getBoundingClientRect().width;
+    const fromLeft = card.getBoundingClientRect().left + borderL + labelW;
+    const visibleW = card.clientWidth - labelW - borderL * 2;
+    const needW = target.getBoundingClientRect().width + (current ? current.getBoundingClientRect().width : 0);
+    const anchor = (current && needW > visibleW) ? current : target;
+    const delta = anchor.getBoundingClientRect().left - fromLeft;
+    card.scrollTo({ left: Math.max(0, card.scrollLeft + delta), behavior: 'smooth' });
+  }
+}
+
 $('myTablePlan').addEventListener('click', function(e){
   const cell = e.target.closest('[data-idx]');
   if (!cell) return;
   const n = Number(cell.dataset.idx);
   playFromSession(n);
-  const table = $('myTablePlan');
-  const card = table.closest('.plan-card');
-  const target = table.querySelector('thead [data-idx="' + Math.max(0, n - 1) + '"]');
-  if (card && target){
-    const cs = getComputedStyle(card);
-    const labelW = table.querySelector('thead th').getBoundingClientRect().width;
-    const fromLeft = card.getBoundingClientRect().left + parseFloat(cs.borderLeftWidth) + labelW;
-    const delta = target.getBoundingClientRect().left - fromLeft;
-    card.scrollTo({ left: card.scrollLeft + delta, behavior: 'smooth' });
-  }
+  scrollToSession(n);
   const timerEl = document.querySelector('.timer-card');
   if (timerEl) timerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
